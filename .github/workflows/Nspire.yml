@@ -1,25 +1,16 @@
 name: Build nRace
 
-on:
-  push:
-    branches: [ master, main ]
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container:
+      image: ndless/ndless-sdk:latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Ndless SDK
-        uses: Ziyang-Bai/setup-ndless@v1
-
-      - name: Build nRace.tns
-        run: make -f Makefile.nspire
-
-      - name: Upload .tns artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
+      - run: make
+      - uses: actions/upload-artifact@v4
         with:
           name: nRace-tns
-          path: build/nRace.tns
+          path: "*.tns"
