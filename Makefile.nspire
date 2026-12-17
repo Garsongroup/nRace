@@ -1,0 +1,35 @@
+GCC = nspire-gcc
+GXX = nspire-g++
+LD = nspire-ld
+GENZEHN = genzehn
+
+CFLAGS = -O3 -marm -march=armv5te -mtune=arm926ej-s -ffast-math -I. -Ilibretro-common/include -DNO_SOUND -DLSB_FIRST
+CXXFLAGS = $(CFLAGS)
+LDFLAGS = -lSDL -lm
+
+C_SRCS = $(wildcard *.c)
+OBJS = $(patsubst %.c,%.o,$(C_SRCS)) nspire_main.o
+EXE = nRace
+DISTDIR = build
+
+all: $(DISTDIR)/$(EXE).tns
+
+%.o: %.c
+	$(GCC) $(CFLAGS) -c $< -o $@
+
+%.o: %.cpp
+	$(GXX) $(CXXFLAGS) -c $< -o $@
+
+$(EXE).elf: $(OBJS)
+	$(LD) $^ -o $@ $(LDFLAGS)
+
+$(EXE).zehn: $(EXE).elf
+	$(GENZEHN) --input $^ --output $@ --name "$(EXE)"
+
+$(DISTDIR)/$(EXE).tns: $(EXE).zehn
+	mkdir -p $(DISTDIR)
+	make-prg $^ $@
+
+clean:
+	rm -f $(OBJS) $(EXE).elf $(EXE).zehn
+	rm -rf $(DISTDIR)
