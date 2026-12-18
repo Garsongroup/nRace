@@ -10,6 +10,21 @@ CORE_DIR := .
 STATIC_LINKING := 1
 include Makefile.common
 
+# libretro/libretro.c uses filestream_* (via libretro-common's
+# file_stream.h), which Makefile.common does not add for static
+# linking, so add the libretro-common sources it depends on.
+SOURCES_C += \
+	libretro-common/streams/file_stream.c \
+	libretro-common/streams/file_stream_transforms.c \
+	libretro-common/vfs/vfs_implementation.c \
+	libretro-common/file/file_path.c \
+	libretro-common/file/file_path_io.c \
+	libretro-common/string/stdstring.c \
+	libretro-common/encodings/encoding_utf.c \
+	libretro-common/compat/compat_strl.c \
+	libretro-common/compat/compat_posix_string.c \
+	libretro-common/compat/compat_strcasestr.c
+
 GCC = nspire-gcc
 GXX = nspire-g++
 LD = nspire-ld
