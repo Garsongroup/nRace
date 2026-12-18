@@ -4,13 +4,39 @@ on: [push, workflow_dispatch]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    container:
-      image: ndless/ndless-sdk:latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: make
+
+      # Do not use the ndless/ndless-sdk:latest container image: it was
+      # published with a Docker schema v1 manifest
+      # (application/vnd.docker.distribution.manifest.v1+prettyjws),
+      # which current Docker/containerd on GitHub runners refuses to
+      # pull, so the job died in "Initialize containers" (run #3).
+      # Install the prebuilt Ndless SDK .deb from the upstream nightly
+      # release instead; this also avoids building the SDK from source
+      # (~23 minutes in runs #1 and #2). The asset file name contains a
+      # version number, so look it up through the API rather than
+      # hard-coding it.
+      - name: Install Ndless SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url="$(gh api repos/ndless-nspire/Ndless/releases/tags/nightly --jq '.assets[] | select(.name | test("^ndless-sdk_.*_amd64\\.deb$")) | .browser_download_url')"
+          test -n "$url"
+          echo "Downloading $url"
+          curl -fL "$url" -o /tmp/ndless-sdk.deb
+          sudo apt-get update
+          sudo apt-get install -y /tmp/ndless-sdk.deb
+          nspire-gcc --version
+          which nspire-ld genzehn make-prg
+
+      - name: Build nRace.tns
+        run: make -f Makefile.nspire -j"$(nproc)"
+
       - uses: actions/upload-artifact@v4
         with:
           name: nRace-tns
-          path: "*.tns"
+          path: build/nRace.tns
+          if-no-files-found: error
