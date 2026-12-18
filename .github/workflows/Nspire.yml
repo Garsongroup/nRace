@@ -16,14 +16,14 @@ jobs:
       # Install the prebuilt Ndless SDK .deb from the upstream nightly
       # release instead; this also avoids building the SDK from source
       # (~23 minutes in runs #1 and #2). The asset file name contains a
-      # version number, so look it up through the API rather than
-      # hard-coding it.
+      # version number and the nightly release can hold more than one
+      # .deb, so look up the newest matching asset through the API.
       - name: Install Ndless SDK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          url="$(gh api repos/ndless-nspire/Ndless/releases/tags/nightly --jq '.assets[] | select(.name | test("^ndless-sdk_.*_amd64\\.deb$")) | .browser_download_url')"
+          url="$(gh api repos/ndless-nspire/Ndless/releases/tags/nightly --jq '[.assets[] | select(.name | test("^ndless-sdk_.*_amd64\\.deb$"))] | sort_by(.created_at) | last | .browser_download_url')"
           test -n "$url"
           echo "Downloading $url"
           curl -fL "$url" -o /tmp/ndless-sdk.deb
