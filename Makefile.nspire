@@ -13,6 +13,8 @@ include Makefile.common
 # libretro/libretro.c uses filestream_* (via libretro-common's
 # file_stream.h), which Makefile.common does not add for static
 # linking, so add the libretro-common sources it depends on.
+# nspire_compat.c provides ftruncate(), which Ndless libc lacks and
+# libretro-common's vfs_implementation.c references.
 SOURCES_C += \
 	libretro-common/streams/file_stream.c \
 	libretro-common/streams/file_stream_transforms.c \
@@ -23,7 +25,9 @@ SOURCES_C += \
 	libretro-common/encodings/encoding_utf.c \
 	libretro-common/compat/compat_strl.c \
 	libretro-common/compat/compat_posix_string.c \
-	libretro-common/compat/compat_strcasestr.c
+	libretro-common/compat/compat_strcasestr.c \
+	libretro-common/time/rtime.c \
+	nspire_compat.c
 
 GCC = nspire-gcc
 GXX = nspire-g++
