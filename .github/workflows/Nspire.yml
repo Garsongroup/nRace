@@ -5,6 +5,10 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-24.04
+    # The upstream Ndless SDK .deb is built on Debian 13 (it depends on
+    # python3.13 and libboost-program-options1.88.0, which Ubuntu 24.04
+    # does not provide), so run the job in a Debian 13 container.
+    container: debian:13
     steps:
       - uses: actions/checkout@v4
 
@@ -23,12 +27,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          url="$(gh api repos/ndless-nspire/Ndless/releases/tags/nightly --jq '[.assets[] | select(.name | test("^ndless-sdk_.*_amd64\\.deb$"))] | sort_by(.created_at) | last | .browser_download_url')"
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl jq make
+          url="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/ndless-nspire/Ndless/releases/tags/nightly | jq -r '[.assets[] | select(.name | test("^ndless-sdk_.*_amd64\\.deb$"))] | sort_by(.created_at) | last | .browser_download_url')"
           test -n "$url"
           echo "Downloading $url"
           curl -fL "$url" -o /tmp/ndless-sdk.deb
-          sudo apt-get update
-          sudo apt-get install -y /tmp/ndless-sdk.deb
+          apt-get install -y /tmp/ndless-sdk.deb
           nspire-gcc --version
           which nspire-ld genzehn make-prg
 
