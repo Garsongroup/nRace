@@ -1,14 +1,28 @@
+# TI-Nspire (Ndless) build for nRace.
+#
+# Reuse Makefile.common so the Nspire build compiles exactly the same
+# sources as the libretro build and gets its defines (-DCZ80,
+# -D__LIBRETRO__, -D_MAX_PATH=2048, -DLSB_FIRST). The previous
+# "$(wildcard *.c)" list missed libretro/libretro.c, deps/blip and
+# libretro-common, and without CZ80 race-memory.h fell back to a
+# nonexistent "z80.h"; without _MAX_PATH main.h did not compile.
+CORE_DIR := .
+STATIC_LINKING := 1
+include Makefile.common
+
 GCC = nspire-gcc
 GXX = nspire-g++
 LD = nspire-ld
 GENZEHN = genzehn
 
-CFLAGS = -O3 -marm -march=armv5te -mtune=arm926ej-s -ffast-math -I. -Ilibretro-common/include -DNO_SOUND -DLSB_FIRST
-CXXFLAGS = $(CFLAGS)
-LDFLAGS = -lSDL -lm
+# -std=gnu11/-fcommon and the -Wno-error=* flags keep this legacy C
+# codebase building with current GCC, which otherwise rejects implicit
+# declarations/conversions and tentative definitions in headers.
+CFLAGS = -O3 -marm -march=armv5te -mtune=arm926ej-s -std=gnu11 -fcommon -Wall -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types $(INCFLAGS) $(FLAGS)
+CXXFLAGS = -O3 -marm -march=armv5te -mtune=arm926ej-s -std=gnu++14 -fcommon -Wall $(INCFLAGS) $(FLAGS)
+LDFLAGS = -lSDL -lm -lstdc++
 
-C_SRCS = $(wildcard *.c)
-OBJS = $(patsubst %.c,%.o,$(C_SRCS)) nspire_main.o
+OBJS = $(SOURCES_C:.c=.o) nspire_main.o
 EXE = nRace
 DISTDIR = build
 
@@ -24,7 +38,7 @@ $(EXE).elf: $(OBJS)
 	$(LD) $^ -o $@ $(LDFLAGS)
 
 $(EXE).zehn: $(EXE).elf
-	$(GENZEHN) --input $^ --output $@ --name "$(EXE)"
+	$(GENZEHN) --input $^ --output $@ --name "$(EXE)" --author "Garsongroup" --version 1
 
 $(DISTDIR)/$(EXE).tns: $(EXE).zehn
 	mkdir -p $(DISTDIR)
@@ -33,3 +47,5 @@ $(DISTDIR)/$(EXE).tns: $(EXE).zehn
 clean:
 	rm -f $(OBJS) $(EXE).elf $(EXE).zehn
 	rm -rf $(DISTDIR)
+
+.PHONY: all clean
